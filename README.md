@@ -61,7 +61,8 @@ Download `Schedule-macOS.dmg` from the [latest release](https://github.com/passs
 
 To build from source on macOS 15+:
 
-```bash
+```zsh
+git clone https://github.com/passs0/Schedule.git && cd Schedule
 chmod +x scripts/build_app.sh
 ./scripts/build_app.sh
 ```
