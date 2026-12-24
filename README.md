@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/passs0/Schedule/releases/latest"><img src="https://img.shields.io/github/v/release/passs0/Schedule?label=Latest%20Release&color=007AFF" alt="Latest Release" /></a>
+  <a href="https://github.com/passs0/schedule/releases/latest"><img src="https://img.shields.io/github/v/release/passs0/schedule?label=Latest%20Release&color=007AFF" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/macOS-15.0%2B%20%7C%20Apple%20Silicon-black?logo=apple" alt="macOS 15.0+" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" /></a>
 </p>
@@ -57,12 +57,12 @@
 
 ## Install
 
-Download `Schedule-macOS.dmg` from the [latest release](https://github.com/passs0/Schedule/releases/latest), open it, and drag `Schedule.app` into `Applications`.
+Download `Schedule-macOS.dmg` from the [latest release](https://github.com/passs0/schedule/releases/latest), open it, and drag `Schedule.app` into `Applications`.
 
 To build from source on macOS 15+:
 
 ```zsh
-git clone https://github.com/passs0/Schedule.git && cd Schedule
+git clone https://github.com/passs0/schedule.git && cd schedule
 chmod +x scripts/build_app.sh
 ./scripts/build_app.sh
 ```

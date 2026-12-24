@@ -34,7 +34,7 @@ struct ScheduleApp: App {
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") {
-                    UpdateChecker.check(repo: "passs0/Schedule", appName: "Schedule")
+                    UpdateChecker.check(repo: "passs0/schedule", appName: "Schedule")
                 }
             }
 
