@@ -32,24 +32,26 @@ jobs:
           chmod +x scripts/build_app.sh
           ./scripts/build_app.sh
 
-      - name: Create Schedule-macOS.dmg
+      - name: Create schedule DMG
         run: |
-          rm -rf dist/dmg_stage dist/Schedule-macOS.dmg
+          TAG="${GITHUB_REF_NAME:-v0.0.0-dev}"
+          DMG_NAME="schedule-${TAG}.dmg"
+          rm -rf dist/dmg_stage dist/schedule-*.dmg
           mkdir -p dist/dmg_stage
           cp -R dist/Schedule.app dist/dmg_stage/
           ln -s /Applications dist/dmg_stage/Applications
-          hdiutil create -volname "Schedule" -srcfolder dist/dmg_stage -ov -format UDZO dist/Schedule-macOS.dmg
+          hdiutil create -volname "Schedule" -srcfolder dist/dmg_stage -ov -format UDZO "dist/${DMG_NAME}"
           rm -rf dist/dmg_stage
 
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v5
         with:
-          name: Schedule-macOS-dmg
-          path: dist/Schedule-macOS.dmg
+          name: schedule-dmg
+          path: dist/schedule-*.dmg
 
       - name: Publish GitHub Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Schedule-macOS.dmg
+          files: dist/schedule-*.dmg
           generate_release_notes: true
