@@ -57,7 +57,7 @@
 
 ## Install
 
-Download **`schedule-v1.1.4.dmg`** from [Releases](https://github.com/passs0/schedule/releases/latest) and drag `Schedule.app` to `/Applications`.
+Download **`schedule-v1.2.0.dmg`** from [Releases](https://github.com/passs0/schedule/releases/latest) and drag `Schedule.app` to `/Applications`.
 
 To build from source on macOS 15+:
 

@@ -88,6 +88,7 @@ struct GanttChartView: View {
                                 timeScale: viewModel.timeScale,
                                 workingCalendar: viewModel.document.workingCalendar,
                                 selectedTaskID: viewModel.selectedTaskID,
+                                hoveredTaskID: hoveredTaskID,
                                 showCriticalPath: viewModel.showCriticalPath,
                                 baselineVersionID: viewModel.baselineVersionID,
                                 baselineTasksByID: viewModel.baselineTasksByID,
@@ -117,7 +118,7 @@ struct GanttChartView: View {
     // MARK: - Controls Bar
 
     private var ganttControlsBar: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 10) {
             Picker("Scale", selection: $viewModel.timeScale) {
                 ForEach(GanttTimeScale.allCases) { scale in
                     Text(LocalizedStringKey(scale.rawValue)).tag(scale)
@@ -131,14 +132,29 @@ struct GanttChartView: View {
                 viewModel.dayWidth = newScale.defaultDayWidth
             }
 
-            Toggle("Critical Path", isOn: $viewModel.showCriticalPath)
-                .toggleStyle(.checkbox)
-                .controlSize(.small)
-                .font(.callout)
+            Button {
+                viewModel.showCriticalPath.toggle()
+            } label: {
+                Label("Critical Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    .font(.callout.weight(viewModel.showCriticalPath ? .medium : .regular))
+                    .foregroundStyle(viewModel.showCriticalPath ? ScheduleTheme.accent : .secondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(.plain)
+            .modifier(LiquidGlassPillModifier(isActive: viewModel.showCriticalPath))
 
-            if !viewModel.document.versions.isEmpty {
-                Divider().frame(height: 14)
-                Menu {
+            Menu {
+                Button {
+                    let count = viewModel.document.versions.count + 1
+                    viewModel.saveSnapshot(name: "Baseline \(count)")
+                    viewModel.baselineVersionID = viewModel.document.versions.last?.id
+                } label: {
+                    Label("Capture Baseline", systemImage: "camera")
+                }
+
+                if !viewModel.document.versions.isEmpty {
+                    Divider()
                     Picker("Baseline", selection: $viewModel.baselineVersionID) {
                         Text("None").tag(Optional<UUID>.none)
                         Divider()
@@ -148,41 +164,48 @@ struct GanttChartView: View {
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
-                } label: {
-                    let activeName = viewModel.document.versions.first(where: { $0.id == viewModel.baselineVersionID })?.name
-                    Label(activeName.map { "Baseline: \($0)" } ?? "Baseline", systemImage: "rectangle.stack")
-                        .font(.callout)
-                        .foregroundStyle(activeName != nil ? ScheduleTheme.accent : .secondary)
                 }
-                .menuStyle(.borderlessButton)
-                .controlSize(.small)
-                .fixedSize()
-                .help("Compare against a saved snapshot inline on the Gantt chart")
+            } label: {
+                let activeName = viewModel.document.versions.first(where: { $0.id == viewModel.baselineVersionID })?.name
+                Label(activeName.map { "Baseline: \($0)" } ?? "Baseline", systemImage: "rectangle.stack")
+                    .font(.callout.weight(activeName != nil ? .medium : .regular))
+                    .foregroundStyle(activeName != nil ? ScheduleTheme.accent : .secondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .modifier(LiquidGlassPillModifier(isActive: activeName != nil))
             }
+            .menuStyle(.borderlessButton)
+            .controlSize(.small)
+            .help("Capture or compare against a saved baseline snapshot")
 
             Spacer()
 
-            HStack(spacing: 4) {
+            HStack(spacing: 2) {
                 Button {
                     viewModel.dayWidth = max(3, viewModel.dayWidth * 0.8)
                 } label: {
                     Image(systemName: "minus.magnifyingglass")
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .help("Zoom Out")
 
                 Button {
                     viewModel.dayWidth = min(64, viewModel.dayWidth * 1.25)
                 } label: {
                     Image(systemName: "plus.magnifyingglass")
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .help("Zoom In")
             }
+            .modifier(LiquidGlassPillModifier(isActive: false))
         }
         .padding(.horizontal, 12)
         .frame(height: TaskListView.topBarHeight)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(.bar)
     }
 
     // MARK: - Timeline Header
@@ -264,6 +287,7 @@ struct GanttChartView: View {
         timeScale: GanttTimeScale,
         workingCalendar: WorkingCalendar,
         selectedTaskID: UUID?,
+        hoveredTaskID: UUID? = nil,
         showCriticalPath: Bool,
         baselineTasksByID: [UUID: ScheduleTask] = [:],
         dragState: BarDragState? = nil
@@ -342,7 +366,22 @@ struct GanttChartView: View {
                     endPt = CGPoint(x: succRect.maxX, y: succRect.midY)
                 }
 
-                drawConnector(context: &context, from: startPt, to: endPt)
+                let isCriticalLink = showCriticalPath && pred.isCritical && succ.isCritical
+                let isFocusedLink = (selectedTaskID == pred.id || selectedTaskID == succ.id || hoveredTaskID == pred.id || hoveredTaskID == succ.id)
+                let linkOpacity: Double = showCriticalPath
+                    ? (isCriticalLink ? 0.9 : 0.16)
+                    : (isFocusedLink ? 0.85 : 0.45)
+                let linkColor: Color = (isCriticalLink || isFocusedLink)
+                    ? ScheduleTheme.accent.opacity(linkOpacity)
+                    : Color.secondary.opacity(linkOpacity)
+
+                drawConnector(
+                    context: &context,
+                    from: startPt,
+                    to: endPt,
+                    color: linkColor,
+                    lineWidth: (isCriticalLink || isFocusedLink) ? 1.4 : 1.0
+                )
             }
         }
 
@@ -350,6 +389,8 @@ struct GanttChartView: View {
             let task = row.task
             let rect = barRect(for: task, rowIndex: idx, timelineStart: start, dayWidth: dayWidth, rowHeight: rowHeight, workingCalendar: workingCalendar, dragState: dragState)
             let isCritical = showCriticalPath && task.isCritical
+            let isDimmedByCritical = showCriticalPath && !task.isCritical && !row.isGroup
+            let barOpacity: Double = isDimmedByCritical ? 0.28 : 1.0
             let isSelected = selectedTaskID == task.id
 
             // Inline baseline ghost bar / diamond from selected snapshot
@@ -365,10 +406,19 @@ struct GanttChartView: View {
                     bd.addLine(to: CGPoint(x: bx, y: by + br))
                     bd.addLine(to: CGPoint(x: bx - br, y: by))
                     bd.closeSubpath()
-                    context.stroke(bd, with: .color(Color.secondary.opacity(0.65)), lineWidth: 1.0)
+                    context.stroke(bd, with: .color(Color.secondary.opacity(0.65 * barOpacity)), lineWidth: 1.0)
                 } else {
                     let ghost = CGRect(x: baseRect.minX, y: baseRect.maxY + 2, width: baseRect.width, height: 3)
-                    context.fill(Path(roundedRect: ghost, cornerRadius: 1.5), with: .color(Color.secondary.opacity(0.45)))
+                    context.fill(Path(roundedRect: ghost, cornerRadius: 1.5), with: .color(Color.secondary.opacity(0.4 * barOpacity)))
+
+                    // Subtle slippage / ahead variance indicator on the ghost track
+                    if task.endDate > baseTask.endDate, rect.maxX > baseRect.maxX {
+                        let slipRect = CGRect(x: max(baseRect.maxX, rect.minX), y: baseRect.maxY + 2, width: rect.maxX - max(baseRect.maxX, rect.minX), height: 3)
+                        context.fill(Path(roundedRect: slipRect, cornerRadius: 1.5), with: .color(Color.orange.opacity(0.85 * barOpacity)))
+                    } else if task.endDate < baseTask.endDate, baseRect.maxX > rect.maxX {
+                        let aheadRect = CGRect(x: rect.maxX, y: baseRect.maxY + 2, width: baseRect.maxX - rect.maxX, height: 3)
+                        context.fill(Path(roundedRect: aheadRect, cornerRadius: 1.5), with: .color(Color.green.opacity(0.7 * barOpacity)))
+                    }
                 }
             }
 
@@ -403,7 +453,7 @@ struct GanttChartView: View {
                 gateLine.addLine(to: CGPoint(x: center.x, y: CGFloat(idx + 1) * rowHeight))
                 context.stroke(
                     gateLine,
-                    with: .color((isCritical ? Color.red : ScheduleTheme.accent).opacity(0.35)),
+                    with: .color(ScheduleTheme.accent.opacity((isCritical ? 0.5 : 0.3) * barOpacity)),
                     style: StrokeStyle(lineWidth: 1, dash: [3, 3])
                 )
 
@@ -415,13 +465,13 @@ struct GanttChartView: View {
                 diamond.addLine(to: CGPoint(x: center.x - r, y: center.y))
                 diamond.closeSubpath()
 
-                let fill: Color = isCritical ? .red : ScheduleTheme.accent
+                let fill = ScheduleTheme.accent.opacity(barOpacity)
                 context.fill(diamond, with: .color(fill))
-                context.stroke(diamond, with: .color(isSelected ? Color.primary : Color.white.opacity(0.8)), lineWidth: isSelected ? 2.0 : 1.0)
+                context.stroke(diamond, with: .color((isSelected ? Color.primary : Color.white).opacity(0.85 * barOpacity)), lineWidth: isSelected ? 2.0 : 1.0)
 
                 let label = Text(task.title)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(isCritical ? .red : ScheduleTheme.accent)
+                    .foregroundStyle(ScheduleTheme.accent.opacity(barOpacity))
                 context.draw(label, at: CGPoint(x: center.x + r + 8, y: center.y), anchor: .leading)
             } else if row.isGroup {
                 let barRect = CGRect(x: rect.minX, y: rect.minY + 4, width: rect.width, height: 6)
@@ -434,8 +484,8 @@ struct GanttChartView: View {
                 context.draw(label, at: CGPoint(x: rect.maxX + 8, y: rect.midY), anchor: .leading)
             } else {
                 let barShape = Path(roundedRect: rect, cornerRadius: 5)
-                let baseColor: Color = isCritical ? Color.red.opacity(0.85) : ScheduleTheme.accent.opacity(0.85)
-                context.fill(barShape, with: .color(baseColor.opacity(0.28)))
+                let baseColor = ScheduleTheme.accent.opacity(0.88 * barOpacity)
+                context.fill(barShape, with: .color(ScheduleTheme.accent.opacity(0.24 * barOpacity)))
 
                 if task.percentComplete > 0 {
                     let fillWidth = rect.width * CGFloat(min(100, max(0, task.percentComplete)) / 100.0)
@@ -449,12 +499,12 @@ struct GanttChartView: View {
                 context.stroke(
                     barShape,
                     with: .color(isSelected ? Color.primary : baseColor),
-                    lineWidth: isSelected ? 1.5 : 0.75
+                    lineWidth: (isSelected || isCritical) ? 1.5 : 0.75
                 )
 
                 let label = Text("\(task.identifier)  \(task.title)")
                     .font(.caption2)
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.secondary.opacity(barOpacity))
                 context.draw(label, at: CGPoint(x: rect.maxX + 8, y: rect.midY), anchor: .leading)
             }
         }
@@ -512,7 +562,13 @@ struct GanttChartView: View {
         return CGRect(x: x, y: y, width: width, height: rowHeight - 16)
     }
 
-    static func drawConnector(context: inout GraphicsContext, from start: CGPoint, to end: CGPoint) {
+    static func drawConnector(
+        context: inout GraphicsContext,
+        from start: CGPoint,
+        to end: CGPoint,
+        color: Color = Color.secondary.opacity(0.55),
+        lineWidth: CGFloat = 1.1
+    ) {
         let elbowX = start.x + 8
         var path = Path()
         path.move(to: start)
@@ -529,7 +585,7 @@ struct GanttChartView: View {
             path.addLine(to: CGPoint(x: end.x - 10, y: end.y))
             path.addLine(to: end)
         }
-        context.stroke(path, with: .color(Color.secondary.opacity(0.55)), lineWidth: 1.1)
+        context.stroke(path, with: .color(color), lineWidth: lineWidth)
 
         // Small arrowhead
         var arrow = Path()
@@ -537,7 +593,7 @@ struct GanttChartView: View {
         arrow.addLine(to: CGPoint(x: end.x - 5, y: end.y - 3))
         arrow.addLine(to: CGPoint(x: end.x - 5, y: end.y + 3))
         arrow.closeSubpath()
-        context.fill(arrow, with: .color(Color.secondary.opacity(0.65)))
+        context.fill(arrow, with: .color(color))
     }
 
     // MARK: - Interactive Gesture Overlay
@@ -625,9 +681,17 @@ struct GanttChartView: View {
                     }
                 }
 
-            // Direct bar-to-bar link handle (only 1 view for the active/hovered task)
-            if let active = activeHandleRow {
-                let handleX = active.rect.maxX + 8
+            // Hover-only resize grip & direct bar-to-bar link port (kept on bar edge to avoid label overlap)
+            if let active = activeHandleRow, dragState == nil {
+                if !active.row.task.isMilestone && active.rect.width >= 20 {
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(Color.primary.opacity(0.45))
+                        .frame(width: 2, height: 10)
+                        .offset(x: active.rect.maxX - 5, y: active.rect.midY - 5)
+                        .allowsHitTesting(false)
+                }
+
+                let handleX = active.rect.maxX
                 let handleY = active.rect.midY
                 Circle()
                     .fill(ScheduleTheme.accent)
@@ -664,6 +728,21 @@ struct GanttChartView: View {
                     )
             }
 
+            // Floating drag HUD showing live date/duration delta while dragging
+            if let drag = dragState,
+               let idx = rows.firstIndex(where: { $0.id == drag.taskID }) {
+                let task = rows[idx].task
+                let rect = barRect(for: task, rowIndex: idx, timelineStart: timelineStart)
+                let hudText = dragHUDLabel(for: task, drag: drag)
+                Text(hudText)
+                    .font(.caption2.monospacedDigit().weight(.medium))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .modifier(LiquidGlassPillModifier(isActive: false))
+                    .offset(x: rect.minX, y: max(2, rect.minY - 26))
+                    .allowsHitTesting(false)
+            }
+
             // Live preview connector line while dragging from a link handle
             if let linkDrag {
                 Path { path in
@@ -675,6 +754,54 @@ struct GanttChartView: View {
             }
         }
         .coordinateSpace(name: "GanttOverlay")
+    }
+
+    private func dragHUDLabel(for task: ScheduleTask, drag: BarDragState) -> String {
+        let cal = viewModel.document.workingCalendar
+        let deltaSuffix = drag.dayDelta == 0 ? "" : " (\(drag.dayDelta > 0 ? "+" : "")\(drag.dayDelta)d)"
+        switch drag.mode {
+        case .move:
+            let shifted = cal.snapToWorkingDay(task.startDate.addingCalendarDays(drag.dayDelta), forward: drag.dayDelta >= 0)
+            let end = task.isMilestone ? shifted : cal.endDate(startingOn: shifted, durationDays: task.durationDays)
+            let startStr = Self.weekMonthDayFormatter.string(from: shifted.toDate())
+            if task.isMilestone {
+                return "\(startStr)\(deltaSuffix)"
+            }
+            let endStr = Self.weekMonthDayFormatter.string(from: end.toDate())
+            return "\(startStr) – \(endStr)\(deltaSuffix)"
+        case .resizeDuration:
+            let newDur = max(1, task.durationDays + drag.dayDelta)
+            return "\(newDur)d\(deltaSuffix)"
+        }
+    }
+}
+
+private struct LiquidGlassPillModifier: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .glassEffect(
+                    isActive
+                        ? .regular.tint(ScheduleTheme.accent.opacity(0.22)).interactive()
+                        : .regular.interactive(),
+                    in: .capsule
+                )
+        } else {
+            content
+                .background(
+                    isActive ? AnyShapeStyle(ScheduleTheme.accent.opacity(0.14)) : AnyShapeStyle(.ultraThinMaterial),
+                    in: Capsule()
+                )
+                .overlay(
+                    Capsule()
+                        .strokeBorder(
+                            isActive ? ScheduleTheme.accent.opacity(0.45) : Color.primary.opacity(0.10),
+                            lineWidth: 0.75
+                        )
+                )
+        }
     }
 }
 
@@ -710,6 +837,7 @@ private struct GanttBodyCanvas: View, Equatable {
     let timeScale: GanttTimeScale
     let workingCalendar: WorkingCalendar
     let selectedTaskID: UUID?
+    let hoveredTaskID: UUID?
     let showCriticalPath: Bool
     let baselineVersionID: UUID?
     let baselineTasksByID: [UUID: ScheduleTask]
@@ -724,6 +852,7 @@ private struct GanttBodyCanvas: View, Equatable {
         lhs.timeScale == rhs.timeScale &&
         lhs.workingCalendar == rhs.workingCalendar &&
         lhs.selectedTaskID == rhs.selectedTaskID &&
+        lhs.hoveredTaskID == rhs.hoveredTaskID &&
         lhs.showCriticalPath == rhs.showCriticalPath &&
         lhs.baselineVersionID == rhs.baselineVersionID &&
         lhs.dragState == rhs.dragState
@@ -742,6 +871,7 @@ private struct GanttBodyCanvas: View, Equatable {
                 timeScale: timeScale,
                 workingCalendar: workingCalendar,
                 selectedTaskID: selectedTaskID,
+                hoveredTaskID: hoveredTaskID,
                 showCriticalPath: showCriticalPath,
                 baselineTasksByID: baselineTasksByID,
                 dragState: dragState

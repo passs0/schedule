@@ -10,9 +10,11 @@ RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
 echo "Building ${APP_NAME} (release, size-optimized, dead-stripped)..."
 cd "$ROOT_DIR"
-swift build -c release --product "${APP_NAME}" -Xswiftc -Osize -Xlinker -dead_strip
+SDK_VER="$(xcrun --show-sdk-version 2>/dev/null || echo 26.0)"
+SWIFT_FLAGS=(-c release --product "${APP_NAME}" -Xswiftc -Osize -Xlinker -dead_strip -Xlinker -platform_version -Xlinker macos -Xlinker 15.0 -Xlinker "${SDK_VER}")
+swift build "${SWIFT_FLAGS[@]}"
 
-BIN_PATH="$(swift build -c release --product "${APP_NAME}" -Xswiftc -Osize -Xlinker -dead_strip --show-bin-path)/${APP_NAME}"
+BIN_PATH="$(swift build "${SWIFT_FLAGS[@]}" --show-bin-path)/${APP_NAME}"
 if [[ ! -f "$BIN_PATH" ]]; then
     echo "Error: Binary not found at $BIN_PATH"
     exit 1
