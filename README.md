@@ -24,15 +24,16 @@
 
 ## What it does
 
-- **Welcome & Templates** — Launch into a compact Welcome window to open recent projects, import existing files, or click **New Document… (`⌘N`)** to start from **Blank**, **Hardware Product Launch**, **Software & Firmware Release**, **System Cutover & Migration**, or **Compliance & Lab Certification**.
+- **Welcome & templates** — Launch into a compact Welcome window to open recent projects, import existing files, or click **New Document…** (`Return`) to start from **Blank**, **Hardware Product Launch**, **Software & Firmware Release**, **System Cutover & Migration**, or **Compliance & Lab Certification** (or press `⌘N` inside a workspace for **New Project…**).
 - **Forward & backward scheduling** — Schedule forward from a project start date or work backwards from a target finish date to see when each task must begin.
-- **Plain-English dependencies** — Express relationships naturally (like `After Architecture Freeze` or `2d after Schematic Capture`) with full Finish-to-Start, Start-to-Start, Finish-to-Finish, Start-to-Finish, and lag support.
-- **List, Split, and Gantt views** — Edit hierarchical WBS task lists alongside an interactive timeline with synchronized Split View scrolling, native toolbar search, Days/Weeks/Months/Quarters zoom, Critical Path highlighting, and full `⌘Z` / `⇧⌘Z` Undo/Redo.
-- **Inline baselines & per-task deadlines** — Save project snapshots, compare revisions side-by-side, overlay ghost baseline bars directly on the Gantt chart, and set optional per-task deadlines with automatic late-task warnings.
-- **Working calendars & holidays** — Customize working days per task, team, or project and import regional or team holidays from Apple Calendar or `.ics` feeds.
-- **Microsoft Project `.mpp` / `.xml` & spreadsheet import** — Directly import binary Microsoft Project `.mpp` files (MPP14+ / Project 2010 and later) and import/export MSPDI `.xml` files, or import task lists from `.xlsx`, `.csv`, and `.tsv` files with hierarchy preserved.
-- **Presentation & spreadsheet export** — Export lossless vector **PDF** (`.pdf`) for Keynote, `@2x` **PNG** (`.png`) for slides and the web, live-formula **Excel** (`.xlsx`) workbooks, or native **Apple Numbers** (`.numbers`) documents.
-- **Bilingual interface** — Full English and Traditional Chinese (Taiwan) localization, switchable in Settings (`⌘,`).
+- **Plain-English dependencies** — Express relationships naturally (like `After Architecture Freeze`, `After Schematic Capture +2d`, or `2d after Schematic Capture starts`) with full Finish-to-Start, Start-to-Start, Finish-to-Finish, Start-to-Finish, and lag support.
+- **List, Split, and Gantt views** — Edit hierarchical WBS task lists alongside an interactive timeline with synchronized Split View scrolling, native toolbar search, `Days` / `Weeks` / `Months` / `Quarters` scales, and `⌘Z` / `⇧⌘Z` Undo/Redo.
+- **Interactive Gantt editing & Critical Path** — Drag task bars to reschedule with a floating date/duration HUD, use the hover resize grip to adjust duration, drag from the bar-edge link port to connect tasks directly, and toggle **Critical Path** focus mode to dim non-critical tasks and connectors.
+- **One-click baselines & per-task deadlines** — Capture snapshots directly from the Gantt **Baseline** menu (or save named versions from the sidebar), compare revisions side-by-side, overlay ghost baseline tracks with inline slippage and ahead indicators, and set optional per-task deadlines with late-task warnings.
+- **Working calendars & holidays** — Customize working days per task, owner/team, or project and import regional or team holidays from Apple Calendar or `.ics` feeds.
+- **Microsoft Project `.mpp` / `.xml` & spreadsheet import** — Import binary Microsoft Project `.mpp` files (MPP14+ / Project 2010 and later), import/export MSPDI `.xml` files, or import task lists from `.xlsx`, `.csv`, and `.tsv` files with hierarchy preserved.
+- **Presentation & spreadsheet export** — Export lossless vector **PDF** (`.pdf`) for Keynote, `@2x` **PNG** (`.png`) for slides and the web, live-formula **Excel** (`.xlsx`) workbooks, native **Apple Numbers** (`.numbers`) documents, or Microsoft Project **XML** (`.xml`).
+- **Bilingual interface & in-app updates** — Switch between English and Traditional Chinese (Taiwan) in Settings (`⌘,`), and update directly from GitHub Releases via **Schedule → Check for Updates…** with automatic DMG installation and relaunch.
 
 ## How it compares
 
@@ -40,7 +41,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Native macOS SwiftUI app** | **Yes** (macOS 15+) | No (Windows / Web) | Yes (AppKit) | Yes (AppKit) | No (Java) |
 | **Forward & backward scheduling** | **Yes** | **Yes** | **Yes** | **Yes** | No |
-| **Plain-English dependencies** | **Yes** (`2d after X`) | No (IDs / codes) | Partial | Partial | No (IDs / dialogs) |
+| **Plain-English dependencies** | **Yes** (`After X +2d`) | No (IDs / codes) | Partial | Partial | No (IDs / dialogs) |
 | **Critical Path & `.ics` calendars** | **Yes** | **Yes** | **Yes** | **Yes** | Partial |
 | **Inline baselines, deadlines & diff** | **Yes** | **Yes** | **Yes** | **Yes** | Partial |
 | **Formula-driven `.xlsx` / `.numbers`** | **Yes** | Static export | No formulas | No formulas | CSV / static |
@@ -69,7 +70,7 @@ chmod +x scripts/build_app.sh
 
 ## Credits
 
-- Pure-Swift MPP14+ binary layout and `Var2Data` / `TBkndCons` parsing in [`MPPBinaryParser.swift`](Sources/ScheduleCore/Interop/MPPBinaryParser.swift) are ported from [`msp-export`](https://github.com/andrewbergsma/msp-export) by Andrew Bergsma (MIT License).
+- Binary Microsoft Project (`.mpp` / MPP14+) parsing in [`MPPBinaryParser.swift`](Sources/ScheduleCore/Interop/MPPBinaryParser.swift) is ported from [`msp-export`](https://github.com/andrewbergsma/msp-export) by Andrew Bergsma (MIT License).
 
 Built with [Google Antigravity](https://antigravity.google) — 100% AI-written code and UI, steered and tested by hand.
 
